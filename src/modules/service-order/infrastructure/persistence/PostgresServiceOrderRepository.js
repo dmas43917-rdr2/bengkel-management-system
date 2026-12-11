@@ -1,7 +1,7 @@
-import ServiceOrderRepository 
+import ServiceOrderRepository
   from '../../application/contracts/ServiceOrderRepository.js';
 
-import ServiceOrder from '../../domain/ServiceOrder.js';  
+import ServiceOrder from '../../domain/ServiceOrder.js';
 
 class PostgresServiceOrderRepository extends ServiceOrderRepository {
   constructor(db) {
@@ -12,9 +12,9 @@ class PostgresServiceOrderRepository extends ServiceOrderRepository {
   async save(serviceOrder, tx) {
     const db = tx ?? this.db;
 
-      if (serviceOrder.id !== null) {
-        const result = await db.query(
-      `
+    if (serviceOrder.id !== null) {
+      const result = await db.query(
+        `
         UPDATE service_orders
         SET
           diagnosis = $1,
@@ -27,64 +27,166 @@ class PostgresServiceOrderRepository extends ServiceOrderRepository {
           state,
           created_at
       `,
-      [
-        serviceOrder.diagnosis,
-        serviceOrder.state,
-        serviceOrder.id
-      ]
-    );
-
-    const row = result.rows[0];
-
-    serviceOrder.id = row.id;
-    serviceOrder.createdAt = row.created_at;
-  
-    for (const estimate of serviceOrder.estimateServices) {
-    await db.query(
-      `
-        UPDATE estimate_services
-        SET state = $1
-        WHERE id = $2
-      `,
-      [
-        estimate.state,
-        estimate.id
-      ]
+        [
+          serviceOrder.diagnosis,
+          serviceOrder.state,
+          serviceOrder.id
+        ]
       );
-    }
 
-    for (const estimate of serviceOrder.estimateWorks) {
-    await db.query(
-      `
-        UPDATE estimate_works
-        SET state = $1
-        WHERE id = $2
-      `,
-      [
-        estimate.state,
-        estimate.id
-      ]
-    );
-  }
+      const row = result.rows[0];
 
-    for (const estimate of serviceOrder.estimateParts) {
-      await db.query(
-      `
-        UPDATE estimate_parts
-        SET state = $1
-        WHERE id = $2
-      `,
-      [
-        estimate.state,
-        estimate.id
-      ]
-      );
-    }
+      serviceOrder.id = row.id;
+      serviceOrder.createdAt = row.created_at;
 
-    for (const work of serviceOrder.works) {
-      if (work.id === null) {
-        const result = await db.query(
-        `
+      for (const estimate of serviceOrder.estimateServices) {
+        if (estimate.id === null) {
+          const result = await db.query(
+            `
+            INSERT INTO estimate_services (
+            service_order_id,
+            service_id,
+            name,
+            quantity,
+            unit_price,
+            state
+            )
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING
+            id,
+            service_order_id,
+            service_id,
+            name,
+            quantity,
+            unit_price,
+            state
+            `,
+            [
+              serviceOrder.id,
+              estimate.serviceId,
+              estimate.name,
+              estimate.quantity,
+              estimate.unitPrice,
+              estimate.state
+            ]
+          );
+
+          estimate.id = result.rows[0].id;
+        } else {
+          await db.query(
+            `
+            UPDATE estimate_services
+            SET state = $1
+            WHERE id = $2 AND service_order_id = $3
+            `,
+            [
+              estimate.state,
+              estimate.id,
+              serviceOrder.id
+            ]
+          );
+        }
+      }
+
+      for (const estimate of serviceOrder.estimateWorks) {
+        if (estimate.id === null) {
+          const result = await db.query(
+            `
+            INSERT INTO estimate_works (
+            service_order_id,
+            name,
+            quantity,
+            unit_price,
+            state
+            )
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING
+            id,
+            service_order_id,
+            name,
+            quantity,
+            unit_price,
+            state
+            `,
+            [
+              serviceOrder.id,
+              estimate.name,
+              estimate.quantity,
+              estimate.unitPrice,
+              estimate.state
+            ]
+          );
+
+          estimate.id = result.rows[0].id;
+        } else {
+          await db.query(
+            `
+            UPDATE estimate_works
+            SET state = $1
+            WHERE id = $2 AND service_order_id = $3
+            `,
+            [
+              estimate.state,
+              estimate.id,
+              serviceOrder.id
+            ]
+          );
+        }
+      }
+
+      for (const estimate of serviceOrder.estimateParts) {
+        if (estimate.id === null) {
+          const result = await db.query(
+            `
+            INSERT INTO estimate_parts (
+            service_order_id,
+            spare_part_id,
+            name,
+            quantity,
+            unit_price,
+            state
+            )
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING
+            id,
+            service_order_id,
+            spare_part_id,
+            name,
+            quantity,
+            unit_price,
+            state
+            `,
+            [
+              serviceOrder.id,
+              estimate.sparePartId,
+              estimate.name,
+              estimate.quantity,
+              estimate.unitPrice,
+              estimate.state
+            ]
+          );
+
+          estimate.id = result.rows[0].id;
+        } else {
+          await db.query(
+            `
+            UPDATE estimate_parts
+            SET state = $1
+            WHERE id = $2 AND service_order_id = $3
+            `,
+            [
+              estimate.state,
+              estimate.id,
+              serviceOrder.id
+            ]
+          );
+        }
+      }
+
+      for (const work of serviceOrder.works) {
+        if (work.id === null) {
+          const result = await db.query(
+            `
           INSERT INTO works (
             service_order_id,
             service_id,
@@ -103,35 +205,36 @@ class PostgresServiceOrderRepository extends ServiceOrderRepository {
             unit_price,
             state
         `,
-        [
-          serviceOrder.id,
-          work.serviceId,
-          work.name,
-          work.quantity,
-          work.unitPrice,
-          work.state
-        ]
-      );
+            [
+              serviceOrder.id,
+              work.serviceId,
+              work.name,
+              work.quantity,
+              work.unitPrice,
+              work.state
+            ]
+          );
 
-      work.id = result.rows[0].id;
-    } else {
-      await db.query(
-        `UPDATE works
-         SET state = $1
-         WHERE id = $2 AND service_order_id = $3`,
-        [
-          work.state,
-          work.id,
-          serviceOrder.id
-        ]
-      );
-    }
-    }
+          work.id = result.rows[0].id;
+        } else {
+          await db.query(
+            `UPDATE works
+            SET state = $1
+            WHERE id = $2 AND service_order_id = $3
+            `,
+            [
+              work.state,
+              work.id,
+              serviceOrder.id
+            ]
+          );
+        }
+      }
 
-    for (const partUsage of serviceOrder.partUsages) {
-      if (partUsage.id === null) {
-      const result = await db.query(
-      `
+      for (const partUsage of serviceOrder.partUsages) {
+        if (partUsage.id === null) {
+          const result = await db.query(
+            `
         INSERT INTO part_usages (
           service_order_id,
           sparepart_id,
@@ -150,25 +253,25 @@ class PostgresServiceOrderRepository extends ServiceOrderRepository {
           unit_price,
           state
       `,
-      [
-        serviceOrder.id,
-        partUsage.sparePartId,
-        partUsage.name,
-        partUsage.quantity,
-        partUsage.unitPrice,
-        partUsage.state
-      ]
-    );
+            [
+              serviceOrder.id,
+              partUsage.sparePartId,
+              partUsage.name,
+              partUsage.quantity,
+              partUsage.unitPrice,
+              partUsage.state
+            ]
+          );
 
-    partUsage.id = result.rows[0].id;
-  }
-}
+          partUsage.id = result.rows[0].id;
+        }
+      }
 
-    return serviceOrder;
+      return serviceOrder;
     }
 
     const result = await db.query(
-        `
+      `
           INSERT INTO service_orders (
             motor_id,
             diagnosis,
@@ -182,22 +285,22 @@ class PostgresServiceOrderRepository extends ServiceOrderRepository {
             state,
             created_at
         `,
-        [
-          serviceOrder.motorId,
-          serviceOrder.diagnosis,
-          serviceOrder.state
-        ]
-      );
+      [
+        serviceOrder.motorId,
+        serviceOrder.diagnosis,
+        serviceOrder.state
+      ]
+    );
 
-      const row = result.rows[0];
+    const row = result.rows[0];
 
-      serviceOrder.id = row.id;
-      serviceOrder.createdAt = row.created_at;
+    serviceOrder.id = row.id;
+    serviceOrder.createdAt = row.created_at;
 
-      return serviceOrder;
+    return serviceOrder;
   }
 
-  async findByIdForApproval(serviceOrderId, tx) {
+  async findByIdForEstimateManagement(serviceOrderId, tx) {
     const db = tx ?? this.db;
 
     const result = await db.query(

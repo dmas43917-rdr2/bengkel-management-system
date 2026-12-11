@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import SubmitServiceOrder from
   '../../../../src/modules/service-order/application/SubmitServiceOrder.js';
 
-import InvalidServiceOrderStateError from 
+import InvalidServiceOrderStateError from
   '../../../../src/modules/service-order/domain/errors/InvalidServiceOrderStateError.js';
 
 
@@ -26,7 +26,7 @@ test('SubmitServiceOrder - merubah dari DRAFT menjadi WAITING_APPROVAL', async (
   };
 
   const serviceOrderRepository = {
-    async findByIdForApproval () {
+    async findByIdForEstimateManagement() {
       return serviceOrder
     },
 
@@ -43,7 +43,7 @@ test('SubmitServiceOrder - merubah dari DRAFT menjadi WAITING_APPROVAL', async (
   };
 
 
-  const submitServiceOrder = new SubmitServiceOrder (
+  const submitServiceOrder = new SubmitServiceOrder(
     serviceOrderRepository,
     transactionManager
   );
@@ -68,7 +68,7 @@ test('SubmitServiceOrder - ServiceOrder tidak ditemukan', async () => {
   let saveCalled = false;
 
   const serviceOrderRepository = {
-    async findByIdForApproval () {
+    async findByIdForEstimateManagement() {
       return null
     },
 
@@ -83,7 +83,7 @@ test('SubmitServiceOrder - ServiceOrder tidak ditemukan', async () => {
     }
   };
 
-  const submitServiceOrder = new SubmitServiceOrder (
+  const submitServiceOrder = new SubmitServiceOrder(
     serviceOrderRepository,
     transactionManager
   );
@@ -99,7 +99,7 @@ test('SubmitServiceOrder - ServiceOrder tidak ditemukan', async () => {
   );
 
   assert.equal(saveCalled, false)
-  
+
 });
 
 test('SubmitServiceOrder - tidak menyimpan jika Domain menolak submit', async () => {
@@ -127,7 +127,7 @@ test('SubmitServiceOrder - tidak menyimpan jika Domain menolak submit', async ()
   };
 
   const serviceOrderRepository = {
-    async findByIdForApproval () {
+    async findByIdForEstimateManagement() {
       return serviceOrder;
     },
 
@@ -142,7 +142,7 @@ test('SubmitServiceOrder - tidak menyimpan jika Domain menolak submit', async ()
     }
   };
 
-  const submitServiceOrder = new SubmitServiceOrder (
+  const submitServiceOrder = new SubmitServiceOrder(
     serviceOrderRepository,
     transactionManager
   );
@@ -159,5 +159,5 @@ test('SubmitServiceOrder - tidak menyimpan jika Domain menolak submit', async ()
 
   assert.equal(submitCalled, true)
   assert.equal(saveCalled, false)
-  
+
 });

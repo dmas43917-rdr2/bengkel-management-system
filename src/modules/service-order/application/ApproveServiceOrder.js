@@ -18,7 +18,7 @@ class ApproveServiceOrder {
   }) {
     return this.transactionManager.run(async (tx) => {
       const serviceOrder =
-        await this.serviceOrderRepository.findByIdForApproval(
+        await this.serviceOrderRepository.findByIdForEstimateManagement(
           serviceOrderId,
           tx
         );
@@ -35,7 +35,7 @@ class ApproveServiceOrder {
 
       await this.serviceOrderRepository.save(
         serviceOrder,
-        tx 
+        tx
       );
 
       return {
@@ -46,6 +46,6 @@ class ApproveServiceOrder {
       };
     });
   }
-};
+}
 
 export default ApproveServiceOrder;

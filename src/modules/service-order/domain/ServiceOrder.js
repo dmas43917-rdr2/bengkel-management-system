@@ -38,67 +38,67 @@ class ServiceOrder {
   }
 
   static reconstruct(data) {
-  const serviceOrder = new ServiceOrder(data.motorId);
+    const serviceOrder = new ServiceOrder(data.motorId);
 
-  serviceOrder.id = data.id;
-  serviceOrder.state = data.state;
-  serviceOrder.diagnosis = data.diagnosis;
-  serviceOrder.createdAt = data.createdAt;
+    serviceOrder.id = data.id;
+    serviceOrder.state = data.state;
+    serviceOrder.diagnosis = data.diagnosis;
+    serviceOrder.createdAt = data.createdAt;
 
-  serviceOrder.estimateServices =
-    data.estimateServices.map(estimate =>
-      EstimateService.reconstruct(estimate)
-    );
+    serviceOrder.estimateServices =
+      data.estimateServices.map(estimate =>
+        EstimateService.reconstruct(estimate)
+      );
 
-  serviceOrder.estimateWorks =
-    data.estimateWorks.map(estimate =>
-      EstimateWork.reconstruct(estimate)
-    );
+    serviceOrder.estimateWorks =
+      data.estimateWorks.map(estimate =>
+        EstimateWork.reconstruct(estimate)
+      );
 
-  serviceOrder.estimateParts =
-    data.estimateParts.map(estimate =>
-      EstimatePart.reconstruct(estimate)
-    );
+    serviceOrder.estimateParts =
+      data.estimateParts.map(estimate =>
+        EstimatePart.reconstruct(estimate)
+      );
 
-  serviceOrder.works =
-    data.works.map(work =>
-      Work.reconstruct(work)
-    );  
+    serviceOrder.works =
+      data.works.map(work =>
+        Work.reconstruct(work)
+      );
 
-  serviceOrder.partUsages =
-    data.partUsages.map(partUsage =>
-      PartUsage.reconstruct(partUsage)
-    );  
+    serviceOrder.partUsages =
+      data.partUsages.map(partUsage =>
+        PartUsage.reconstruct(partUsage)
+      );
 
-  return serviceOrder;
+    return serviceOrder;
   };
 
   submitForApproval() {
-  if (this.state !== 'DRAFT') {
-    throw new InvalidServiceOrderStateError(
-      'submitForApproval',
-      this.state
+    if (this.state !== 'DRAFT') {
+      throw new InvalidServiceOrderStateError(
+        'submitForApproval',
+        this.state
       );
     };
 
-  this.state = 'WAITING_APPROVAL';
+    this.state = 'WAITING_APPROVAL';
   };
 
   reject() {
-  if (this.state !== 'WAITING_APPROVAL') {
-    throw new InvalidServiceOrderStateError(
-      'reject',
-      this.state
+    if (this.state !== 'WAITING_APPROVAL') {
+      throw new InvalidServiceOrderStateError(
+        'reject',
+        this.state
       );
     };
 
-  this.state = 'REJECTED';
+    this.state = 'REJECTED';
   };
 
   approve({
-  approvedEstimateServiceIds,
-  approvedEstimateWorkIds,
-  approvedEstimatePartIds
+    approvedEstimateServiceIds,
+    approvedEstimateWorkIds,
+    approvedEstimatePartIds
   }) {
     if (this.state !== 'WAITING_APPROVAL') {
       throw new InvalidServiceOrderStateError(
@@ -120,8 +120,8 @@ class ServiceOrder {
     };
 
     validateIds(
-     approvedEstimateServiceIds,
-     'approvedEstimateServiceIds'
+      approvedEstimateServiceIds,
+      'approvedEstimateServiceIds'
     );
 
     validateIds(
@@ -162,12 +162,12 @@ class ServiceOrder {
       if (!estimatePartIds.has(id)) {
         throw new InvalidEstimateError(id);
       }
-    }  
-    
+    }
+
     const totalApprovedEstimates =
-    approvedEstimateServiceIds.length +
-    approvedEstimateWorkIds.length +
-    approvedEstimatePartIds.length;
+      approvedEstimateServiceIds.length +
+      approvedEstimateWorkIds.length +
+      approvedEstimatePartIds.length;
 
     if (totalApprovedEstimates === 0) {
       throw new NoApprovedEstimateError();
@@ -175,8 +175,8 @@ class ServiceOrder {
 
     for (const id of approvedEstimateServiceIds) {
       const estimate = this.estimateServices.find(
-      estimate => estimate.id === id
-    );
+        estimate => estimate.id === id
+      );
 
       if (estimate.state !== 'PENDING') {
         throw new InvalidEstimateStateError(
@@ -188,8 +188,8 @@ class ServiceOrder {
 
     for (const id of approvedEstimateWorkIds) {
       const estimate = this.estimateWorks.find(
-      estimate => estimate.id === id
-    );
+        estimate => estimate.id === id
+      );
 
       if (estimate.state !== 'PENDING') {
         throw new InvalidEstimateStateError(
@@ -201,8 +201,8 @@ class ServiceOrder {
 
     for (const id of approvedEstimatePartIds) {
       const estimate = this.estimateParts.find(
-      estimate => estimate.id === id
-    );
+        estimate => estimate.id === id
+      );
 
       if (estimate.state !== 'PENDING') {
         throw new InvalidEstimateStateError(
@@ -212,7 +212,7 @@ class ServiceOrder {
       }
     }
 
-    const approvedEstimateServiceIdSet = 
+    const approvedEstimateServiceIdSet =
       new Set(approvedEstimateServiceIds);
 
     for (const estimate of this.estimateServices) {
@@ -246,7 +246,7 @@ class ServiceOrder {
       }
 
       const isApproved = approvedEstimateWorkIdSet.has(estimate.id);
-  
+
       if (isApproved) {
         estimate.approve();
         const work = new Work({
@@ -305,7 +305,66 @@ class ServiceOrder {
         work.state = 'IN_PROGRESS';
       }
     }
-  }
+  };
+
+  addEstimateService(estimateServiceIn) {
+    if (this.state !== 'DRAFT' && this.state !== 'WAITING_APPROVAL') {
+      throw new InvalidServiceOrderStateError(
+        'addEstimateService',
+        this.state
+      );
+    }
+
+    const estimateService = new EstimateService({
+      serviceId: estimateServiceIn.serviceId,
+      name: estimateServiceIn.name,
+      quantity: estimateServiceIn.quantity,
+      unitPrice: estimateServiceIn.unitPrice
+    });
+
+    this.estimateServices.push(estimateService);
+
+    return estimateService
+  };
+
+  addEstimateWork(estimateWorkIn) {
+    if (this.state !== 'DRAFT' && this.state !== 'WAITING_APPROVAL') {
+      throw new InvalidServiceOrderStateError(
+        'addEstimateWork',
+        this.state
+      );
+    }
+
+    const estimateWork = new EstimateWork({
+      name: estimateWorkIn.name,
+      quantity: estimateWorkIn.quantity,
+      unitPrice: estimateWorkIn.unitPrice
+    });
+
+    this.estimateWorks.push(estimateWork);
+
+    return estimateWork
+  };
+
+  addEstimatePart(estimatePartIn) {
+    if (this.state !== 'DRAFT' && this.state !== 'WAITING_APPROVAL') {
+      throw new InvalidServiceOrderStateError(
+        'addEstimatePart',
+        this.state
+      );
+    }
+
+    const estimatePart = new EstimatePart({
+      sparePartId: estimatePartIn.sparePartId,
+      name: estimatePartIn.name,
+      quantity: estimatePartIn.quantity,
+      unitPrice: estimatePartIn.unitPrice
+    });
+
+    this.estimateParts.push(estimatePart);
+
+    return estimatePart
+  };
 };
 
 export default ServiceOrder;

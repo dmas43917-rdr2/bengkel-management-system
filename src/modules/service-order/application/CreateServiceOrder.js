@@ -16,14 +16,14 @@ class CreateServiceOrder {
 
     const serviceOrder = new ServiceOrder(motorId);
 
-    const savedServiceOrder = await this.serviceOrderRepository.save(serviceOrder);
+    await this.serviceOrderRepository.save(serviceOrder);
 
     return {
-      id: savedServiceOrder.id,
-      motorId: savedServiceOrder.motorId,
-      state: savedServiceOrder.state,
-      diagnosis: savedServiceOrder.diagnosis,
-      createdAt: savedServiceOrder.createdAt
+      id: serviceOrder.id,
+      motorId: serviceOrder.motorId,
+      state: serviceOrder.state,
+      diagnosis: serviceOrder.diagnosis,
+      createdAt: serviceOrder.createdAt
     };
     
   }

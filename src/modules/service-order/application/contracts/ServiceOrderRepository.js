@@ -1,5 +1,5 @@
 class ServiceOrderRepository {
-  async findByIdForApproval(serviceOrderId, tx) {
+  async findByIdForEstimateManagement(serviceOrderId, tx) {
     throw new Error('Method not implemented');
   }
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import ApproveServiceOrder from
   '../../../../src/modules/service-order/application/ApproveServiceOrder.js';
 
-import InvalidServiceOrderStateError from 
+import InvalidServiceOrderStateError from
   '../../../../src/modules/service-order/domain/errors/InvalidServiceOrderStateError.js';
 
 
@@ -20,15 +20,15 @@ test('ApproveServiceOrder - meneruskan transaction ke repository', async () => {
   };
 
   const serviceOrderRepository = {
-    async findByIdForApproval(serviceOrderId, transaction) {
+    async findByIdForEstimateManagement(serviceOrderId, transaction) {
       receivedTx = transaction;
 
       return {
-        approve() {}
+        approve() { }
       };
     },
 
-    async save() {}
+    async save() { }
   };
 
   const approveServiceOrder =
@@ -47,7 +47,7 @@ test('ApproveServiceOrder - meneruskan transaction ke repository', async () => {
   assert.equal(receivedTx, tx);
 });
 
-test('ApproveServiceOrder - meneruskan serviceOrderId ke findByIdForApproval', async () => {
+test('ApproveServiceOrder - meneruskan serviceOrderId ke findByIdForEstimateManagement', async () => {
   const tx = {};
 
   let receivedId = null;
@@ -59,16 +59,16 @@ test('ApproveServiceOrder - meneruskan serviceOrderId ke findByIdForApproval', a
   };
 
   const serviceOrder = {
-    approve() {}
+    approve() { }
   }
 
   const serviceOrderRepository = {
-    async findByIdForApproval(serviceOrderId) {
+    async findByIdForEstimateManagement(serviceOrderId) {
       receivedId = serviceOrderId;
       return serviceOrder
     },
 
-    async save() {}
+    async save() { }
   };
 
   const approveServiceOrder =
@@ -107,11 +107,11 @@ test('ApproveServiceOrder - memanggil approve pada ServiceOrder', async () => {
   };
 
   const serviceOrderRepository = {
-    async findByIdForApproval(serviceOrderId, transaction) {
+    async findByIdForEstimateManagement(serviceOrderId, transaction) {
       return serviceOrder;
     },
 
-    async save() {}
+    async save() { }
   };
 
   const approveServiceOrder =
@@ -147,11 +147,11 @@ test('ApproveServiceOrder - menyimpan ServiceOrder setelah approve', async () =>
   };
 
   const serviceOrder = {
-    approve() {}
+    approve() { }
   };
 
   const serviceOrderRepository = {
-    async findByIdForApproval() {
+    async findByIdForEstimateManagement() {
       return serviceOrder;
     },
 
@@ -182,7 +182,7 @@ test('ApproveServiceOrder - ServiceOrder tidak ditemukan', async () => {
   let saveCalled = false;
 
   const serviceOrderRepository = {
-    async findByIdForApproval () {
+    async findByIdForEstimateManagement() {
       return null
     },
 
@@ -197,7 +197,7 @@ test('ApproveServiceOrder - ServiceOrder tidak ditemukan', async () => {
     }
   };
 
-  const approveServiceOrder = new ApproveServiceOrder (
+  const approveServiceOrder = new ApproveServiceOrder(
     serviceOrderRepository,
     transactionManager
   );
@@ -213,7 +213,7 @@ test('ApproveServiceOrder - ServiceOrder tidak ditemukan', async () => {
   );
 
   assert.equal(saveCalled, false)
-  
+
 });
 
 test('ApproveServiceOrder - tidak menyimpan jika Domain menolak approve', async () => {
@@ -241,7 +241,7 @@ test('ApproveServiceOrder - tidak menyimpan jika Domain menolak approve', async 
   };
 
   const serviceOrderRepository = {
-    async findByIdForApproval() {
+    async findByIdForEstimateManagement() {
       return serviceOrder;
     },
 
@@ -256,7 +256,7 @@ test('ApproveServiceOrder - tidak menyimpan jika Domain menolak approve', async 
     }
   };
 
-  const approveServiceOrder = new ApproveServiceOrder (
+  const approveServiceOrder = new ApproveServiceOrder(
     serviceOrderRepository,
     transactionManager
   );
@@ -293,7 +293,7 @@ test('ApproveServiceOrder - merubah dari WAITING_APPROVAL menjadi APPROVED', asy
   };
 
   const serviceOrderRepository = {
-    async findByIdForApproval () {
+    async findByIdForEstimateManagement() {
       return serviceOrder
     },
 
@@ -310,7 +310,7 @@ test('ApproveServiceOrder - merubah dari WAITING_APPROVAL menjadi APPROVED', asy
   };
 
 
-  const approveServiceOrder = new ApproveServiceOrder (
+  const approveServiceOrder = new ApproveServiceOrder(
     serviceOrderRepository,
     transactionManager
   );

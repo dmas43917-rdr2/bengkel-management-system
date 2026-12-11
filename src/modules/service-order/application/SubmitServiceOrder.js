@@ -6,13 +6,13 @@ class SubmitServiceOrder {
     transactionManager
   ) {
     this.serviceOrderRepository = serviceOrderRepository;
-    this.transactionManager = transactionManager; 
+    this.transactionManager = transactionManager;
   }
 
   async execute({ serviceOrderId }) {
     return this.transactionManager.run(async (tx) => {
       const serviceOrder =
-        await this.serviceOrderRepository.findByIdForApproval(
+        await this.serviceOrderRepository.findByIdForEstimateManagement(
           serviceOrderId,
           tx
         );

@@ -1024,3 +1024,277 @@ test('ServiceOrder - start dari IN_PROGRESS ditolak', () => {
     }
   );
 });
+
+test('ServiceOrder - addEstimateService berhasil menambahkan Estimate ketika DRAFT', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  const estimateServiceIn = {
+    serviceId: 10,
+    name: 'Service Karbu',
+    quantity: 1,
+    unitPrice: 50000
+  };
+
+  const result = serviceOrder.addEstimateService(estimateServiceIn);
+
+  assert.ok(result);
+  assert.equal(result.state, 'PENDING');
+  assert.equal(result.serviceId, estimateServiceIn.serviceId);
+  assert.equal(result.name, estimateServiceIn.name);
+  assert.equal(result.quantity, estimateServiceIn.quantity);
+  assert.equal(result.unitPrice, estimateServiceIn.unitPrice);
+  assert.equal(serviceOrder.estimateServices.length, 1);
+  assert.strictEqual(result, serviceOrder.estimateServices[0]);
+});
+
+test('ServiceOrder - addEstimateService berhasil menambahkan Estimate ketika WAITING_APPROVAL', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  serviceOrder.submitForApproval()
+
+  const estimateServiceIn = {
+    serviceId: 12,
+    name: 'Nambal Ban',
+    quantity: 1,
+    unitPrice: 15000
+  };
+
+  const result = serviceOrder.addEstimateService(estimateServiceIn);
+
+  assert.ok(result);
+  assert.equal(serviceOrder.state, 'WAITING_APPROVAL');
+  assert.equal(result.state, 'PENDING');
+  assert.equal(result.serviceId, estimateServiceIn.serviceId);
+  assert.equal(result.name, estimateServiceIn.name);
+  assert.equal(result.quantity, estimateServiceIn.quantity);
+  assert.equal(result.unitPrice, estimateServiceIn.unitPrice);
+  assert.equal(serviceOrder.estimateServices.length, 1);
+  assert.strictEqual(result, serviceOrder.estimateServices[0]);
+});
+
+test('ServiceOrder - addEstimateService menolak menambahkan Estimate ketika APPROVED', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  serviceOrder.submitForApproval()
+
+  const estimateService = new EstimateService({
+    serviceId: 1,
+    name: 'Ganti kampas rem',
+    quantity: 1,
+    unitPrice: 50000
+  });
+
+  estimateService.id = 1;
+
+  serviceOrder.estimateServices = [estimateService];
+
+  serviceOrder.approve({
+    approvedEstimateServiceIds: [1],
+    approvedEstimateWorkIds: [],
+    approvedEstimatePartIds: []
+  });
+
+  const estimateServiceIn = {
+    serviceId: 12,
+    name: 'Nambal Ban',
+    quantity: 1,
+    unitPrice: 15000
+  };
+
+  assert.throws(
+    () => serviceOrder.addEstimateService(estimateServiceIn),
+    {
+      name: 'InvalidServiceOrderStateError'
+    }
+  );
+
+  assert.equal(serviceOrder.state, 'APPROVED');
+  assert.equal(serviceOrder.estimateServices.length, 1);
+  assert.strictEqual(
+  serviceOrder.estimateServices[0],
+  estimateService
+  );
+});
+
+test('ServiceOrder - addEstimateWork berhasil menambahkan Estimate ketika DRAFT', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  const estimateWorkIn = {
+    name: 'Modifikasi dudukan lampu',
+    quantity: 1,
+    unitPrice: 75000
+  };
+
+  const result = serviceOrder.addEstimateWork(estimateWorkIn);
+
+  assert.ok(result);
+  assert.equal(result.state, 'PENDING');
+  assert.equal(result.name, estimateWorkIn.name);
+  assert.equal(result.quantity, estimateWorkIn.quantity);
+  assert.equal(result.unitPrice, estimateWorkIn.unitPrice);
+  assert.equal(serviceOrder.estimateWorks.length, 1);
+  assert.strictEqual(result, serviceOrder.estimateWorks[0]);
+});
+
+test('ServiceOrder - addEstimateWork berhasil menambahkan Estimate ketika WAITING_APPROVAL', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  serviceOrder.submitForApproval()
+
+  const estimateWorkIn = {
+    name: 'Nambal Ban',
+    quantity: 1,
+    unitPrice: 15000
+  };
+
+  const result = serviceOrder.addEstimateWork(estimateWorkIn);
+
+  assert.ok(result);
+  assert.equal(serviceOrder.state, 'WAITING_APPROVAL');
+  assert.equal(result.state, 'PENDING');
+  assert.equal(result.name, estimateWorkIn.name);
+  assert.equal(result.quantity, estimateWorkIn.quantity);
+  assert.equal(result.unitPrice, estimateWorkIn.unitPrice);
+  assert.equal(serviceOrder.estimateWorks.length, 1);
+  assert.strictEqual(result, serviceOrder.estimateWorks[0]);
+});
+
+test('ServiceOrder - addEstimateWork menolak menambahkan Estimate ketika APPROVED', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  serviceOrder.submitForApproval()
+
+  const estimateService = new EstimateService({
+    serviceId: 1,
+    name: 'Ganti kampas rem',
+    quantity: 1,
+    unitPrice: 50000
+  });
+
+  estimateService.id = 1;
+
+  serviceOrder.estimateServices = [estimateService];
+
+  serviceOrder.approve({
+    approvedEstimateServiceIds: [1],
+    approvedEstimateWorkIds: [],
+    approvedEstimatePartIds: []
+  });
+
+  const estimateWorkIn = {
+    name: 'Nambal Ban',
+    quantity: 1,
+    unitPrice: 15000
+  };
+
+  assert.throws(
+    () => serviceOrder.addEstimateWork(estimateWorkIn),
+    {
+      name: 'InvalidServiceOrderStateError'
+    }
+  );
+
+  assert.equal(serviceOrder.state, 'APPROVED');
+  assert.equal(serviceOrder.estimateServices.length, 1);
+  assert.equal(serviceOrder.estimateWorks.length, 0);
+  assert.strictEqual(
+  serviceOrder.estimateServices[0],
+  estimateService
+  );
+});
+
+test('ServiceOrder - addEstimatePart berhasil menambahkan Estimate ketika DRAFT', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  const estimatePartIn = {
+    sparePartId: 5,
+    name: 'Kampas Rem Depan',
+    quantity: 1,
+    unitPrice: 35000
+  };
+
+  const result = serviceOrder.addEstimatePart(estimatePartIn);
+
+  assert.ok(result);
+  assert.equal(result.state, 'PENDING');
+  assert.equal(result.sparePartId, estimatePartIn.sparePartId)
+  assert.equal(result.name, estimatePartIn.name);
+  assert.equal(result.quantity, estimatePartIn.quantity);
+  assert.equal(result.unitPrice, estimatePartIn.unitPrice);
+  assert.equal(serviceOrder.estimateParts.length, 1);
+  assert.strictEqual(result, serviceOrder.estimateParts[0]);
+});
+
+test('ServiceOrder - addEstimatePart berhasil menambahkan Estimate ketika WAITING_APPROVAL', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  serviceOrder.submitForApproval()
+
+  const estimatePartIn = {
+    sparePartId: 5,
+    name: 'Kampas Rem Depan',
+    quantity: 1,
+    unitPrice: 35000
+  };
+
+  const result = serviceOrder.addEstimatePart(estimatePartIn);
+
+  assert.ok(result);
+  assert.equal(serviceOrder.state, 'WAITING_APPROVAL');
+  assert.equal(result.sparePartId, estimatePartIn.sparePartId)
+  assert.equal(result.state, 'PENDING');
+  assert.equal(result.name, estimatePartIn.name);
+  assert.equal(result.quantity, estimatePartIn.quantity);
+  assert.equal(result.unitPrice, estimatePartIn.unitPrice);
+  assert.equal(serviceOrder.estimateParts.length, 1);
+  assert.strictEqual(result, serviceOrder.estimateParts[0]);
+});
+
+test('ServiceOrder - addEstimatePart menolak menambahkan Estimate ketika APPROVED', () => {
+  const serviceOrder = new ServiceOrder(1);
+
+  serviceOrder.submitForApproval()
+
+  const estimateService = new EstimateService({
+    serviceId: 1,
+    name: 'Ganti kampas rem',
+    quantity: 1,
+    unitPrice: 50000
+  });
+
+  estimateService.id = 1;
+
+  serviceOrder.estimateServices = [estimateService];
+
+  serviceOrder.approve({
+    approvedEstimateServiceIds: [1],
+    approvedEstimateWorkIds: [],
+    approvedEstimatePartIds: []
+  });
+
+  const estimatePartIn = {
+    sparePartId: 5,
+    name: 'Kampas Rem Depan',
+    quantity: 1,
+    unitPrice: 15000
+  };
+
+  assert.throws(
+    () => serviceOrder.addEstimatePart(estimatePartIn),
+    {
+      name: 'InvalidServiceOrderStateError'
+    }
+  );
+
+  assert.equal(serviceOrder.state, 'APPROVED');
+  assert.equal(serviceOrder.estimateServices.length, 1);
+  assert.equal(serviceOrder.estimateParts.length, 0);
+  assert.strictEqual(
+  serviceOrder.estimateServices[0],
+  estimateService
+  );
+});
+
+
+
+

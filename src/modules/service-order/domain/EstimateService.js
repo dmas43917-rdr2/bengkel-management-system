@@ -16,17 +16,17 @@ class EstimateService {
   };
 
   static reconstruct(data) {
-  const estimateService = new EstimateService({
-    serviceId: data.serviceId,
-    name: data.name,
-    quantity: data.quantity,
-    unitPrice: data.unitPrice
-  });
+    const estimateService = new EstimateService({
+      serviceId: data.serviceId,
+      name: data.name,
+      quantity: data.quantity,
+      unitPrice: data.unitPrice
+    });
 
-  estimateService.id = data.id;
-  estimateService.state = data.state;
+    estimateService.id = data.id;
+    estimateService.state = data.state;
 
-  return estimateService;
+    return estimateService;
   };
 
   cancel() {
@@ -61,6 +61,40 @@ class EstimateService {
 
     this.state = "REJECTED"
   };
+
+  update(changes) {
+    if (this.state !== 'PENDING') {
+      throw new InvalidEstimateStateError(
+        'update',
+        this.state
+      );
+    }
+
+    if (changes.serviceId !== undefined) {
+      this.serviceId = changes.serviceId;
+    }
+
+    if (changes.name !== undefined) {
+      this.name = changes.name;
+    }
+
+    if (changes.quantity !== undefined) {
+      this.quantity = changes.quantity;
+    }
+
+    if (changes.unitPrice !== undefined) {
+      this.unitPrice = changes.unitPrice;
+    }
+  }
+
+  assertCanDelete() {
+    if (this.state !== 'PENDING') {
+      throw new InvalidEstimateStateError(
+        'delete',
+        this.state
+      );
+    }
+  }
 }
 
 export default EstimateService;

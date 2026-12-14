@@ -14,6 +14,12 @@ import InvalidEstimateStateError
 import NoApprovedEstimateError
   from './errors/NoApprovedEstimateError.js';
 
+import EstimateNotFoundError
+  from './errors/EstimateNotFoundError.js';
+
+import InvalidEstimateTypeError
+  from './errors/InvalidEstimateTypeError.js';
+
 import Work from './Work.js';
 import PartUsage from './PartUsage.js';
 import EstimateService from './EstimateService.js';
@@ -365,6 +371,139 @@ class ServiceOrder {
 
     return estimatePart
   };
-};
+
+  updateEstimateService(estimateServiceId, changes) {
+    if (this.state !== 'DRAFT') {
+      throw new InvalidServiceOrderStateError(
+        'updateEstimateService',
+        this.state
+      );
+    }
+
+    const estimateService = this.estimateServices.find(
+      (estimate) => estimate.id === estimateServiceId
+    );
+
+    if (!estimateService) {
+      throw new EstimateNotFoundError(estimateServiceId)
+    }
+
+    estimateService.update(changes);
+
+    return estimateService;
+  }
+
+  updateEstimateWork(estimateWorkId, changes) {
+    if (this.state !== 'DRAFT') {
+      throw new InvalidServiceOrderStateError(
+        'updateEstimateWork',
+        this.state
+      );
+    }
+
+    const estimateWork = this.estimateWorks.find(
+      (estimate) => estimate.id === estimateWorkId
+    );
+
+    if (!estimateWork) {
+      throw new EstimateNotFoundError(estimateWorkId)
+    }
+
+    estimateWork.update(changes);
+
+    return estimateWork;
+  }
+
+  updateEstimatePart(estimatePartId, changes) {
+    if (this.state !== 'DRAFT') {
+      throw new InvalidServiceOrderStateError(
+        'updateEstimatePart',
+        this.state
+      );
+    }
+
+    const estimatePart = this.estimateParts.find(
+      (estimate) => estimate.id === estimatePartId
+    );
+
+    if (!estimatePart) {
+      throw new EstimateNotFoundError(estimatePartId)
+    }
+
+    estimatePart.update(changes);
+
+    return estimatePart;
+  }
+
+  deleteEstimate(type, estimateId) {
+    if (this.state !== 'DRAFT') {
+      throw new InvalidServiceOrderStateError(
+        'deleteEstimate',
+        this.state
+      );
+    }
+
+    let collection;
+
+    if (type === 'service') {
+      collection = this.estimateServices;
+    } else if (type === 'work') {
+      collection = this.estimateWorks;
+    } else if (type === 'part') {
+      collection = this.estimateParts;
+    } else {
+      throw new InvalidEstimateTypeError(type);
+
+    }
+
+    const index = collection.findIndex(
+      estimate => estimate.id === estimateId
+    );
+
+    if (index === -1) {
+      throw new EstimateNotFoundError(estimateId)
+    }
+
+    const estimate = collection[index];
+
+    estimate.assertCanDelete()
+
+    collection.splice(index, 1);
+  }
+
+  cancelEstimate(type, estimateId) {
+    if (this.state !== 'WAITING_APPROVAL') {
+      throw new InvalidServiceOrderStateError(
+        'cancelEstimate',
+        this.state
+      );
+    }
+
+    let collection;
+
+    if (type === 'service') {
+      collection = this.estimateServices;
+    } else if (type === 'work') {
+      collection = this.estimateWorks;
+    } else if (type === 'part') {
+      collection = this.estimateParts;
+    } else {
+      throw new InvalidEstimateTypeError(type);
+
+    }
+
+    const index = collection.findIndex(
+      estimate => estimate.id === estimateId
+    );
+
+    if (index === -1) {
+      throw new EstimateNotFoundError(estimateId);
+    }
+
+    const estimate = collection[index];
+
+    estimate.cancel();
+  }
+}
 
 export default ServiceOrder;
